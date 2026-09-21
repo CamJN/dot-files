@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>sh.brew.omlx</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Applications/oMLX.app/Contents/MacOS/omlx-cli</string>
+    <string>serve</string>
+    <string>--model-dir</string>
+    <string>/Users/camdennarzt/.config/omlx/models</string>
+    <string>--base-path</string>
+    <string>/Users/camdennarzt/.config/omlx</string>
+    <string>--port</string>
+    <string>11434</string>
+    <string>--host</string>
+    <string>192.168.64.1</string>
+  </array>
+
+  <key>KeepAlive</key>
+  <dict>
+    <key>PathState</key>
+    <dict>
+      <key>/Volumes/External/omlx</key>
+      <true/>
+      <key>AfterInitialDemand</key>
+      <true/>   <!-- If this subkey is false, launchd will run the job immediately after loading, if it is true, you have to start this job manually. -->
+    </dict>
+  </dict>
+
+  <key>WorkingDirectory</key>
+  <string>/opt/homebrew/var</string>
+
+  <key>StandardOutPath</key>
+  <string>/opt/homebrew/var/log/omlx.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/opt/homebrew/var/log/omlx.log</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+</dict>
+</plist>

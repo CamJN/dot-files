@@ -267,7 +267,11 @@
     (yas-minor-mode)
     (flymake-mode)
     (eglot-inlay-hints-mode nil);; force enable
-    (setopt eglot-max-file-watches 100)
+    ;; NB: when this limit trips, eglot errors out the whole
+    ;; didChangeWatchedFiles registration (tsserver gets no external
+    ;; change events at all), so keep it comfortably above the real
+    ;; source-dir count now that junk dirs are filtered.
+    (setopt eglot-max-file-watches 500)
     (flyspell-prog-mode)
     (when (functionp 'completion-preview-mode) (completion-preview-mode)) ;; Options in the completion-preview customization group control when this preview is displayed
     ;;(treemacs t)
@@ -439,6 +443,49 @@
                   )
                  )
                )
+
+  ;; Limit what Eglot's file watchers actually watch. tsserver (and
+  ;; friends) register `workspace/didChangeWatchedFiles' with a `**/*'
+  ;; glob, but eglot ignores the glob when choosing watch targets: it
+  ;; enumerates every project subdir and kqueue-watches each one (kqueue
+  ;; has no recursion on macOS, so that is one FD per dir).
+  ;; See https://github.com/microsoft/TypeScript/issues/64062
+  ;; The first advice stops OS watches from being created under junk
+  ;; dirs (returning an inert descriptor, which file-notify-rm-watch and
+  ;; file-notify-valid-p happily ignore since it was never registered);
+  ;; the second narrows the compiled glob so events coming from junk
+  ;; paths in still-watched dirs are never forwarded to the server.
+  (defcustom my-eglot-watch-ignore-dirs
+    '("node_modules" ".git" "dist" "build" ".next" ".venv" "venv"
+      "__pycache__" ".mypy_cache" ".pytest_cache" "target" ".gradle"
+      "vendor" "DerivedData" ".cache" "coverage" "zig-cache")
+    "Directory basenames Eglot should never watch, nor report events for."
+    :type '(repeat string)
+    :group 'eglot)
+
+  (defun my--eglot-watch-ignored-p (path)
+    "Non-nil if PATH is inside one of `my-eglot-watch-ignore-dirs'."
+    (seq-some
+     (lambda (name)
+       (string-match-p (format "\\(?:^\\|/\\)%s\\(?:/\\|\\'\\)" (regexp-quote name)) path))
+     my-eglot-watch-ignore-dirs))
+
+  (defun my--eglot-filter-watch (orig file flags callback)
+    "Skip OS watches on ignored dirs; return an inert descriptor."
+    (let ((path (expand-file-name file)))
+      (if (my--eglot-watch-ignored-p path)
+          (make-symbol "eglot-watch-skipped")
+        (funcall orig file flags callback))))
+
+  (defun my--eglot-filter-glob (orig glob &optional byte-compile noerror)
+    "Narrow any compiled watch glob to non-ignored paths."
+    (let ((match (funcall orig glob byte-compile noerror)))
+      (lambda (path)
+        (and (not (my--eglot-watch-ignored-p path))
+             (funcall match path)))))
+
+  (advice-add 'file-notify-add-watch :around #'my--eglot-filter-watch)
+  (advice-add 'eglot--glob-compile :around #'my--eglot-filter-glob)
 
   (defalias 'lsp-rename 'eglot-rename)
   (add-hook 'eglot-managed-mode-hook #'setup-eglot)

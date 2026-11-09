@@ -279,6 +279,87 @@
 
 (add-hook 'flymake-diagnostics-buffer-mode-hook #'visual-line-mode)
 
+(defun my--eglot-call-site-xref (caller range)
+  "Build a navigable xref for one call site.
+CALLER is a CallHierarchyItem (plist) describing the calling function,
+RANGE is the LSP range of the actual call within it."
+  (let* ((name (plist-get caller :name))
+         (uri (plist-get caller :uri))
+         (xref (eglot--xref-make-match name uri range)))
+    (setf (xref-item-summary xref)
+          (concat (xref-item-summary xref) "  "
+                  (propertize (format "(in %s)" name) 'face 'shadow)))
+    xref))
+
+(defun my--eglot-collect-call-sites (transitive)
+  "Collect call-site xrefs for the function or method at point.
+One xref per actual call site (LSP CallHierarchyIncomingCall fromRanges),
+not one per caller.  With TRANSITIVE non-nil, walk the whole reverse
+call graph (callers of callers, cycle-safe) instead of direct callers only.
+Point must be in a buffer managed by a server with :callHierarchyProvider."
+  (let* ((server (eglot--current-server-or-lose))
+         (roots (jsonrpc-request server :textDocument/prepareCallHierarchy
+                                 (eglot--TextDocumentPositionParams))))
+    (cl-flet ((seq (v) (when (sequencep v) (append v nil))))
+      (unless (seq roots)
+        (user-error "No call hierarchy at point (try placing point on the function name)"))
+      (let ((matches
+             (cl-loop
+              with queue = (seq roots)
+              with visited = (make-hash-table :test #'equal)
+              with collected = '()
+              while queue
+              for item = (pop queue)
+              for key = (list (plist-get item :uri)
+                              (plist-get item :name)
+                              (plist-get item :kind)
+                              (plist-get (plist-get item :range) :start))
+              unless (gethash key visited)
+              do (puthash key t visited)
+                 (let ((incoming (ignore-errors
+                                   (jsonrpc-request server :callHierarchy/incomingCalls
+                                                    `(:item ,item)))))
+                   (dolist (call (seq incoming))
+                     (let ((caller (plist-get call :from)))
+                       (when caller
+                         (dolist (range (seq (plist-get call :fromRanges)))
+                           (push (my--eglot-call-site-xref caller range) collected))
+                         (when transitive
+                           (push caller queue))))))
+              finally return
+              (sort collected
+                    (lambda (a b)
+                      (string< (xref-location-group (xref-item-location a))
+                               (xref-location-group (xref-item-location b))))))))
+        (unless matches
+          (user-error "No call sites for %s" (or (thing-at-point 'symbol) "symbol at point")))
+        matches))))
+
+;;;###autoload
+(defun my--eglot-list-call-sites (transitive)
+  "List the call sites of the function or method at point via Eglot.
+Uses the LSP call hierarchy (so calls only, not imports/doc mentions like
+`xref-find-references') and shows one line per actual call site, even when
+one function calls from several places.  The result is a normal `xref'
+buffer: RET jumps, `g' refetches, `M-n'/'M-p' step through hits.
+With a prefix arg TRANSITIVE, follow the whole reverse call graph
+(callers of callers, cycle-safe) instead of just direct callers.
+Servers without :callHierarchyProvider fall back to `xref-find-references'."
+  (interactive "P")
+  (if (not (eglot-server-capable :callHierarchyProvider))
+      (progn
+        (message "No call-hierarchy support; falling back to xref-find-references")
+        (xref-find-references))
+    (let ((buf (current-buffer))
+          (pt (point)))
+      (xref-show-xrefs
+       (lambda ()
+         (with-current-buffer buf
+           (save-excursion
+             (goto-char pt)
+             (my--eglot-collect-call-sites transitive))))
+       nil))))
+
 (defun rust-lsp-startup ()
   (progn (setopt compile-command "cargo build")
          (eglot-ensure)))
@@ -365,6 +446,8 @@
     (user-error "No URL at point")))
 
 (with-eval-after-load 'eglot
+  (define-key eglot-mode-map (kbd "C-c c s") #'my--eglot-list-call-sites)
+
   (advice-add 'eldoc-display-in-buffer :around #'my--eldoc-preprocess)
 
   (advice-add 'eldoc-display-in-buffer :after

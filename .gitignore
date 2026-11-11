@@ -77,3 +77,4 @@ passenger.*.pid.lock
 /.config/homebrew/trust.json.lock
 *.elc
 *load*.el
+/setup.log*

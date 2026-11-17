@@ -64,10 +64,12 @@ if [ "$(uname)" = "Darwin" ]; then
     export GIT_EDITOR="$EDITOR"
     #export CDPATH="$HOME/Developer"
 
-    set -a
-    # shellcheck disable=SC1090
-    gpg-check && source <(gpg --quiet --decrypt ~/.bash.d/secrets.gpg)
-    set +a
+    if [ -f ~/.bash.d/secrets.gpg ]; then
+        set -a
+        # shellcheck disable=SC1090
+        gpg-check && source <(gpg --quiet --decrypt ~/.bash.d/secrets.gpg)
+        set +a
+    fi
 
     export npm_package_config_node_gyp_devdir="${HOME}/Library/Caches/node-gyp"
     export npm_package_config_node_gyp_nodedir="${HOMEBREW_PREFIX}/opt/node/"

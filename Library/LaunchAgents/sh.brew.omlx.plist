@@ -10,9 +10,9 @@
     <string>/Applications/oMLX.app/Contents/MacOS/omlx-cli</string>
     <string>serve</string>
     <string>--model-dir</string>
-    <string>/Users/camdennarzt/.config/omlx/models</string>
+    <string>/Volumes/External/omlx/models</string>
     <string>--base-path</string>
-    <string>/Users/camdennarzt/.config/omlx</string>
+    <string>/Volumes/External/omlx</string>
     <string>--port</string>
     <string>11434</string>
     <string>--host</string>

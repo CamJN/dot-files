@@ -25,6 +25,8 @@ if [ "$(uname)" = "Darwin" ]; then
     export CUA_TELEMETRY_ENABLED=false
     export LUME_TELEMETRY_ENABLED=false
 
+    export TART_HOME=/Volumes/External/tart
+
     # cannot put these into a ~/.config/homebrew/brew.env file because it is not evaluated, just read literally, so cannot use variables like $HOME
     export HOMEBREW_INSTALL_BADGE=🍷
     export HOMEBREW_AUTO_UPDATE_SECS=86400

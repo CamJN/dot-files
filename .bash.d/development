@@ -48,7 +48,8 @@ if [ "$(uname)" = "Darwin" ]; then
     export HOMEBREW_MACOS_VERSION_NUMERIC
     # /Users/camdennarzt/.brew_irb_history # move if possible in future
     # HOMEBREW_SSH_CONFIG_PATH # set to avoid having overrides in main git config
-    export HOMEBREW_CASK_OPTS="--appdir=/Applications --language=en-CA"
+    readarray -t  HOMEBREW_CASK_OPTS_FLAGS < <(rg cask_args "$HOMEBREW_BUNDLE_FILE" | cut -w -f2- | tr ',:' '\n=' | tr -d ' \t"' | sed 's/^/--/')
+    export HOMEBREW_CASK_OPTS="${HOMEBREW_CASK_OPTS_FLAGS[*]}"
     # since 'trust' was introduced all the 'fast' implementations are broken, but the ruby impl of `brew update` infinite-loops. Also all ruby commands are like minutes-long slow these days.
     #export HOMEBREW_FORCE_RUBY_COMMAND=1
     # shellcheck disable=SC1090
@@ -78,7 +79,7 @@ if [ "$(uname)" = "Darwin" ]; then
     export GEM_SPEC_CACHE="$HOME/Library/Caches/RubyGems"
     if command -v rbenv > /dev/null; then
         declare RUBY_CONFIGURE_OPTS
-        RUBY_CONFIGURE_OPTS="--with-openssl-dir=$(brew --prefix openssl@3) --enable-yjit"
+        RUBY_CONFIGURE_OPTS="--with-openssl-dir=$(brew --prefix openssl) --enable-yjit"
         export RUBY_CONFIGURE_OPTS
         export RUBY_YJIT_ENABLE=1
         # shellcheck disable=SC1090

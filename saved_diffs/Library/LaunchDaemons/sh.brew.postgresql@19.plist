@@ -1,4 +1,4 @@
-Library/LaunchDaemons/sh.brew.postgresql@18.plist --- 1/2 --- XML
+Library/LaunchDaemons/sh.brew.postgresql@19.plist --- 1/2 --- XML
  5     <key>EnvironmentVariables</key>          5     <key>EnvironmentVariables</key>
  6     <dict>                                   6     <dict>
  7         <key>LC_ALL</key>                    7         <key>LC_ALL</key>
@@ -7,10 +7,10 @@ Library/LaunchDaemons/sh.brew.postgresql@18.plist --- 1/2 --- XML
 10     <key>ExitTimeOut</key>                  10     <key>ExitTimeOut</key>
 11     <integer>120</integer>                  11     <integer>120</integer>
 
-Library/LaunchDaemons/sh.brew.postgresql@18.plist --- 2/2 --- XML
+Library/LaunchDaemons/sh.brew.postgresql@19.plist --- 2/2 --- XML
 16 16     </dict>
 17 17     <key>Label</key>
-18 18     <string>sh.brew.postgresql@18</string>
+18 18     <string>sh.brew.postgresql@19</string>
 19 ..     <key>UserName</key>
 20 ..     <string>camdennarzt</string>
 21 19     <key>LimitLoadToSessionType</key>

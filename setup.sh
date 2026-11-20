@@ -44,7 +44,7 @@ function fail() {
     exit 1
 }
 
-declare -i PGVER=18
+declare -i PGVER=19
 
 # wrap in a function to prevent partial execution if download fails
 function main() {

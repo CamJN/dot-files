@@ -41,7 +41,9 @@ if [ "$(uname)" = "Darwin" ]; then
     export HOMEBREW_BUNDLE_BREW_SKIP
     export HOMEBREW_USE_RUBY_FROM_PATH=1
     # have to specify the socket name because the shit-for-brains devs filter the env for the editor
-    export HOMEBREW_EDITOR="${EDITOR} --socket-name ${EMACS_SOCKET_NAME}"
+    if [ -n "$EDITOR" ]; then
+        export HOMEBREW_EDITOR="${EDITOR} --socket-name ${EMACS_SOCKET_NAME}"
+    fi
     export HOMEBREW_DOWNLOAD_CONCURRENCY=auto
     # version variable because homebrew sets it AFTER it is needed, idiots
     HOMEBREW_MACOS_VERSION_NUMERIC=$(/usr/bin/sw_vers -productVersion | tr '.' '\n' | xargs printf "%02d%02d%02d")
@@ -61,14 +63,18 @@ if [ "$(uname)" = "Darwin" ]; then
     export LD_LIBRARY_PATH=$LIBRARY_PATH
     # export DYLD_LIBRARY_PATH=$LIBRARY_PATH
     export GIT_CEILING_DIRECTORIES=/Users:/Users/camdennarzt/Developer
-    export GIT_EDITOR="$EDITOR"
+    if [ -n "$EDITOR" ]; then
+        export GIT_EDITOR="$EDITOR"
+    fi
     #export CDPATH="$HOME/Developer"
 
+    if [[ ! "$__CFBundleIdentifier" =~ ^com\.fournova\.Tower[0-9]+$ ]]; then
     if [ -f ~/.bash.d/secrets.gpg ]; then
         set -a
         # shellcheck disable=SC1090
         gpg-check && source <(gpg --quiet --decrypt ~/.bash.d/secrets.gpg)
         set +a
+    fi
     fi
 
     export npm_package_config_node_gyp_devdir="${HOME}/Library/Caches/node-gyp"

@@ -3,6 +3,7 @@
     "camjn/fixed",
     "darrylmorley/whatcable",
     "getargv/tap",
+    "https://github.com/darrylmorley/whatcable",
     "openai/tools",
     "oven-sh/bun",
     "phusion/passenger-enterprise"

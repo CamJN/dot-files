@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+#
+# Summary: Execute a command for each Ruby version
+#
+# Usage: rbenv each [-v] <command> [arg1 arg2...]
+#
+# Executes a command for each Ruby version by setting RBENV_VERSION.
+# Failures are collected and reported at the end.
+#
+#    -v  Verbose mode. Prints a header for each ruby.
+#
+set -e
+[ -n "$RBENV_DEBUG" ] && set -x
+
+# Provide rbenv completions
+case "$1" in
+  --complete )
+    echo --help
+    echo --verbose
+    exit
+    ;;
+  -v | --verbose )
+    verbose=1
+    shift
+    ;;
+  --help )
+    rbenv-help each
+    exit
+    ;;
+  ""  | -* )
+    rbenv-help --usage each >&2
+    exit 1
+    ;;
+esac
+
+GRAY=""
+RED=""
+YELLOW=""
+NORMAL=""
+
+if [ -t 1 ]; then
+  GRAY="\033[1;30m"
+  RED="\033[0;31m"
+  YELLOW="\033[0;33m"
+  NORMAL="\033[0m"
+fi
+
+declare -a failed_rubies=()
+
+trap "exit 1" INT
+
+for ruby in $(rbenv versions --bare --skip-aliases); do
+  if [ -n "$verbose" ]; then
+    header="===[$ruby]==================================================================="
+    header="${header:0:72}"
+    header="${header/[/[${YELLOW}}"
+    header="${header/]/${GRAY}]}"
+    echo -e "${GRAY}${header}${NORMAL}"
+  fi
+
+  RBENV_VERSION="$ruby" "$@" || failed_rubies+=("$ruby")
+
+  [ -n "$verbose" ] && echo
+done
+
+if [ "${#failed_rubies}" -gt 0 ]; then
+  echo -e "${RED}FAILED IN:${failed_rubies[*]}${NORMAL}"
+  exit 1
+fi

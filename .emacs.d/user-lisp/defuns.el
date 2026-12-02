@@ -8,6 +8,7 @@
 (require 'ispell)
 (require 'guru-mode)
 (require 'csv-mode)
+(require 'ansi-color)
 ;; M-x query-replace-regexp ^[0-9]+$ \,(number-to-string (+ 1 (string-to-number (match-string 0))))
 
 (defun remove-last-hook(hook-variable-name)
@@ -297,19 +298,9 @@ CONDP returns non nil."
     (kill-sexp -1)
     (insert (format "%s" value))))
 
-(defun make ()
+(defun display-ansi-colors ()
   (interactive)
-  (let* (
-         (parts (split-string (replace-regexp-in-string ".*extensions/\\([^/]*/[^/]*\\)/.*" "\\1" (file-name-directory (buffer-file-name))) "/"))
-         (kind (car parts))
-         (topExtn (string-match ".*_.*" kind))
-         (extension (if topExtn kind (car (cdr parts))))
-         (back default-directory)
-         )
-    (cd (concat "~/Developer/PHP/work_extensions/" (if topExtn nil kind)))
-    (compile (concat "make " extension))
-    (cd back)
-    ))
+  (ansi-color-apply-on-region (point-min) (point-max)))
 
 (defun remove-from-list (list pred)
   (set list (delete (assoc pred (symbol-value list)) (symbol-value list)))

@@ -77,6 +77,7 @@ blink, A:link, A:visited, A:link:hover, A:visited:hover { text-decoration: none 
     div.entrylinks { height: 100% !important; }
 }
 
-@-moz-document url("about:home"), url("about:newtab") {
+@-moz-document url("about:newtab"), url("about:home"),
+ url-prefix("about:newtab"), url-prefix("about:home") {
     .wallpaper-attribution { display: none !important; }
 }

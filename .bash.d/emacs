@@ -17,11 +17,47 @@ alias kill-emacs=emacs-kill
 alias give-emacs=emacs-give
 alias gib=emacs-give
 
+# Rewrites args into flattened triples "file" "line" "col" (empty string
+# when absent) in the EMACS_FILE_SPECS array. Accepts the usual compiler
+# forms: path/to/file.ext:LINENUM and path/to/file.ext:LINENUM:COL (col is
+# treated as 1-based, like compiler/rubocop output). A path that exists as
+# a file is kept verbatim even if it ends in :digits (e.g. a file really
+# named "foo:42"), unless its prefix also exists. Relative paths are
+# resolved against the shell's $PWD so the daemon's default-directory
+# never enters into it.
+emacs_parse_file_specs() {
+    EMACS_FILE_SPECS=()
+    local arg file line col
+    for arg in "$@"; do
+        if [[ "$arg" =~ ^(.+):([0-9]+):([0-9]+)$ ]] && { [[ -e "${BASH_REMATCH[1]}" ]] || [[ ! -e "$arg" ]]; }; then
+            file="${BASH_REMATCH[1]}" line="${BASH_REMATCH[2]}" col="${BASH_REMATCH[3]}"
+        elif [[ "$arg" =~ ^(.+):([0-9]+)$ ]] && { [[ -e "${BASH_REMATCH[1]}" ]] || [[ ! -e "$arg" ]]; }; then
+            file="${BASH_REMATCH[1]}" line="${BASH_REMATCH[2]}" col=""
+        else
+            file="$arg" line="" col=""
+        fi
+        [[ "$file" = /* ]] || file="$PWD/$file"
+        EMACS_FILE_SPECS+=("$file" "$line" "$col")
+    done
+}
+
 function emacs {
     if [ $# -eq 0 ]; then
         $EDITOR
     else
-        $EDITOR --eval "(let ((file (car server-eval-args-left)))(mapc #'find-file-noselect server-eval-args-left)(setq server-eval-args-left nil)(find-file file))" -- "$@"
+        emacs_parse_file_specs "$@"
+        $EDITOR --eval '(let ((args server-eval-args-left) (first server-eval-args-left))
+  (setq server-eval-args-left nil)
+  (while args
+    (let ((file (pop args)) (line (string-to-number (pop args))) (col (string-to-number (pop args))))
+      (with-current-buffer (find-file-noselect file)
+        (when (> line 0) (goto-line line))
+        (when (> col 0) (move-to-column (1- col))))))
+  (when first
+    (let ((file (pop first)) (line (string-to-number (pop first))) (col (string-to-number (pop first))))
+      (find-file file)
+      (when (> line 0) (goto-line line))
+      (when (> col 0) (move-to-column (1- col))))))' -- "${EMACS_FILE_SPECS[@]}"
     fi
 }
 
@@ -29,5 +65,13 @@ function emacs-give {
     if [ $# -eq 0 ]; then
         return 0
     fi
-    emacsclient --eval "(let ((files server-eval-args-left)) (setq server-eval-args-left nil) (mapc #'find-file-noselect files))" -- "$@" >/dev/null
+    emacs_parse_file_specs "$@"
+    # need to handle args not having a line or col specified
+    emacsclient --eval '(let ((args server-eval-args-left))
+  (setq server-eval-args-left nil)
+  (while args
+    (let ((file (pop args)) (line (string-to-number (pop args))) (col (string-to-number (pop args))))
+      (with-current-buffer (find-file-noselect file)
+        (when (> line 0) (goto-line line))
+        (when (> col 0) (move-to-column (1- col)))))))' -- "${EMACS_FILE_SPECS[@]}" >/dev/null
 }

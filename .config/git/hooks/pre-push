@@ -50,7 +50,7 @@ while read -r local_ref local_oid remote_ref remote_oid; do
 		# This script prevents pushing of commits where the log message includes
 		# "WIP" (work in progress) or "don't" or "tmp".
 		declare -a flags
-		for word in WIP TMP "don't"; do
+		for word in Confidential WIP TMP "don't"; do
 			flags+=("--grep=$word")
 		done
 		declare commit=$(git rev-list --max-count=1 --fixed-strings --regexp-ignore-case "${flags[@]}" "$range")

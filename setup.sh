@@ -249,7 +249,7 @@ function main() {
 
     # Check if brew doctor has any new complaints
     if [ -z "${SKIP_DOCTOR-}" ]; then
-        brew doctor --list-checks | grep -Fv -e check_user_path_2 -e check_user_path_3 -e check_filesystem_case_sensitive -e check_for_unlinked_but_not_keg_only -e check_for_anaconda -e check_for_bitdefender -e check_for_pydistutils_cfg_in_home -e check_deleted_formula | xargs brew doctor || (echo "To skip brew doctor, set SKIP_DOCTOR env var to something." && false)
+        brew doctor --list-checks | grep -Fv -e check_user_path_2 -e check_user_path_3 -e check_filesystem_case_sensitive -e check_for_unlinked_but_not_keg_only -e check_for_anaconda -e check_for_bitdefender -e check_for_pydistutils_cfg_in_home -e check_deleted_formula -e check_for_duplicate_casks -e check_for_duplicate_formulae  | xargs brew doctor || (echo "To skip brew doctor, set SKIP_DOCTOR env var to something." && false)
     fi
 
     function link_dotfiles {

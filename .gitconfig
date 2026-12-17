@@ -174,3 +174,5 @@
 	autoSquash = true
 	autoStash = true
 	updateRefs = true
+[am]
+	threeWay = true

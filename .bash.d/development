@@ -82,7 +82,7 @@ if [ "$(uname)" = "Darwin" ]; then
     export npm_package_config_node_gyp_nodedir="${HOMEBREW_PREFIX}/opt/node/"
 
     declare OPENSSL_CONF
-    OPENSSL_CONF="$(brew --prefix)/etc/openssl/openssl.cnf"
+    OPENSSL_CONF="$HOME/Developer/Bash/dot-files/usr/local/etc/openssl/openssl.cnf"
     export OPENSSL_CONF
 
     export GEM_SPEC_CACHE="$HOME/Library/Caches/RubyGems"

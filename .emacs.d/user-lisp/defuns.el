@@ -148,6 +148,11 @@ With a prefix argument, set VARIABLE to VALUE buffer-locally."
   (insert (nreverse (delete-and-extract-region beg end)))
   )
 
+(defun insert-date-at-point ()
+  "Insert today's date at point in yyyy-mm-dd format."
+  (interactive)
+  (insert (format-time-string "%Y-%m-%d")))
+
 (defun line-at-point ()
   "Return the line that point is on."
   (interactive)

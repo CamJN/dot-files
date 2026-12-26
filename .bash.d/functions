@@ -299,15 +299,15 @@ function getPasswordFor {
         return 1
     fi
     if ! op read --no-newline "op://${2:-Private}/$1/password"; then
-    readarray -t id < <(op item list | awk "/$1/{print \$1}")
-    if [ "${#id[@]}" -gt 1 ]; then
-        echo "Too many matches for title" >&2
-        return 1
-    elif [ "${#id[@]}" -eq 0 ]; then
-        echo "No matches for title" >&2
-        return 1
-    fi
-    op read --no-newline "op://${2:-Private}/${id[*]}/password"
+        readarray -t id < <(op item list | awk "/$1/{print \$1}")
+        if [ "${#id[@]}" -gt 1 ]; then
+            echo "Too many matches for title" >&2
+            return 1
+        elif [ "${#id[@]}" -eq 0 ]; then
+            echo "No matches for title" >&2
+            return 1
+        fi
+        op read --no-newline "op://${2:-Private}/${id[*]}/password"
     fi
 }
 
@@ -610,116 +610,120 @@ function heic2jpeg(){
     sips -s format jpeg --out "${1%.*}.jpg" "$1"
 }
 
-function cls() {
-    local -a flags
-    local -a files
-    local -a dirs
-    local -a things
-    shopt -u nocaseglob
-    shopt -u nocasematch
-    local DISABLE_HEADER=false
-    while [[ "$#" -gt 0 ]]; do
-        if [ "${1:1:1}" != "-" ]; then
-            case "$1" in
-                -*F*|-*w*|-*L*|-*s*|-*I*|-*t*)
-                    flags+=("$1")
-                    flags+=("$2")
-                    shift 2
-                    ;;
-                -*1*)
-                    DISABLE_HEADER=true
-                    flags+=("$1")
-                    shift
-                    ;;
-                -*d*)
-                    DISABLE_HEADER=true
-                    flags+=("$1")
-                    shift
-                    ;;
-                -*)
-                    flags+=("$1")
-                    shift
-                    ;;
-                *)
-                    things+=("$1")
-                    shift
-                    ;;
-            esac
-        else
-            case "$1" in
-                #--hyperlink|
-                --classify|--absolute|--color|--colour|--icons|--width|--level|--sort|--ignore-glob|--time|--time-style)
-                    flags+=("$1")
-                    flags+=("$2")
-                    shift 2
-                    ;;
-                --oneline|--treat-dirs-as-files)
-                    DISABLE_HEADER=true
-                    flags+=("$1")
-                    shift
-                    ;;
-                -*)
-                    flags+=("$1")
-                    shift
-                    ;;
-                *)
-                    things+=("$1")
-                    shift
-                    ;;
-            esac
-        fi
-    done
-
-    for thing in "${things[@]}"; do
-        if [ -d "$thing" ]; then
-            dirs+=("$thing")
-        else
-            files+=("$thing")
-        fi
-    done
-
-    flags+=(--header --group --git)
-    # flags+=('--hyperlink=auto')
-
-    case "${#things[*]}" in
-        0)
-            if [[ "$PWD" != '/opt/homebrew'* ]] && [[ "$(readlink -f "$PWD")" != '/opt/homebrew'* ]]; then
-                flags+=('--git-ignore')
+if [[ "$(eza --version | awk '/^v[0-9]/ { print substr($1, 2); exit }')" == "0.23.5" ]]; then
+    function cls() {
+        local -a flags
+        local -a files
+        local -a dirs
+        local -a things
+        shopt -u nocaseglob
+        shopt -u nocasematch
+        local DISABLE_HEADER=false
+        while [[ "$#" -gt 0 ]]; do
+            if [ "${1:1:1}" != "-" ]; then
+                case "$1" in
+                    -*F*|-*w*|-*L*|-*s*|-*I*|-*t*)
+                        flags+=("$1")
+                        flags+=("$2")
+                        shift 2
+                        ;;
+                    -*1*)
+                        DISABLE_HEADER=true
+                        flags+=("$1")
+                        shift
+                        ;;
+                    -*d*)
+                        DISABLE_HEADER=true
+                        flags+=("$1")
+                        shift
+                        ;;
+                    -*)
+                        flags+=("$1")
+                        shift
+                        ;;
+                    *)
+                        things+=("$1")
+                        shift
+                        ;;
+                esac
+            else
+                case "$1" in
+                    --hyperlink|--classify|--absolute|--color|--colour|--icons|--width|--level|--sort|--ignore-glob|--time|--time-style)
+                        flags+=("$1")
+                        flags+=("$2")
+                        shift 2
+                        ;;
+                    --oneline|--treat-dirs-as-files)
+                        DISABLE_HEADER=true
+                        flags+=("$1")
+                        shift
+                        ;;
+                    -*)
+                        flags+=("$1")
+                        shift
+                        ;;
+                    *)
+                        things+=("$1")
+                        shift
+                        ;;
+                esac
             fi
-            eza "${flags[@]}"
-            ;;
-        1)
-            if [[ "${things[*]}" != '/opt/homebrew'* ]] && [[ "$(readlink -f "${things[*]}")" != '/opt/homebrew'* ]]; then
-                flags+=('--git-ignore')
+        done
+
+        for thing in "${things[@]}"; do
+            if [ -d "$thing" ]; then
+                dirs+=("$thing")
+            else
+                files+=("$thing")
             fi
-            eza "${flags[@]}" "${things[*]}"
-            ;;
-        *)
-            if [ "${#files[*]}" -gt 0 ]; then
-                eza "${flags[@]}" "${files[@]}"
-                if [ "${#dirs[*]}" -gt 0 ]; then
-                    echo
+        done
+
+        flags+=(--header --group --git --hyperlink=auto)
+
+        case "${#things[*]}" in
+            0)
+                if [[ "$PWD" != '/opt/homebrew'* ]] && [[ "$(readlink -f "$PWD")" != '/opt/homebrew'* ]]; then
+                    flags+=('--git-ignore')
                 fi
-            fi
-            for i in "${!dirs[@]}"; do
-                if ! $DISABLE_HEADER; then
-                    if [ "${i:-0}" -gt 0 ]; then
-                        printf "\n%s:\n" "${dirs[i]}"
-                    else
-                        echo "${dirs[i]}:"
+                eza "${flags[@]}"
+                ;;
+            1)
+                if [[ "${things[*]}" != '/opt/homebrew'* ]] && [[ "$(readlink -f "${things[*]}")" != '/opt/homebrew'* ]]; then
+                    flags+=('--git-ignore')
+                fi
+                eza "${flags[@]}" "${things[*]}"
+                ;;
+            *)
+                if [ "${#files[*]}" -gt 0 ]; then
+                    eza "${flags[@]}" "${files[@]}"
+                    if [ "${#dirs[*]}" -gt 0 ]; then
+                        echo
                     fi
                 fi
-                if [[ "${dirs[i]}" != '/opt/homebrew'* ]] && [[ "$(readlink -f "${dirs[i]}")" != '/opt/homebrew'* ]]; then
-                    eza --git-ignore "${flags[@]}" "${dirs[i]}"
-                else
-                    eza "${flags[@]}" "${dirs[i]}"
-                fi
-            done
-            ;;
-    esac
-    shopt -s nocaseglob
-    shopt -s nocasematch
-}
+                for i in "${!dirs[@]}"; do
+                    if ! $DISABLE_HEADER; then
+                        if [ "${i:-0}" -gt 0 ]; then
+                            printf "\n%s:\n" "${dirs[i]}"
+                        else
+                            echo "${dirs[i]}:"
+                        fi
+                    fi
+                    if [[ "${dirs[i]}" != '/opt/homebrew'* ]] && [[ "$(readlink -f "${dirs[i]}")" != '/opt/homebrew'* ]]; then
+                        eza --git-ignore "${flags[@]}" "${dirs[i]}"
+                    else
+                        eza "${flags[@]}" "${dirs[i]}"
+                    fi
+                done
+                ;;
+        esac
+        shopt -s nocaseglob
+        shopt -s nocasematch
+    }
+else
+    function cls() {
+        eza --header --group --git --git-ignore --hyperlink=auto --no-git-ignore=/opt/homebrew "$@"
+    }
+fi
 
 function _dump_defaults_clean(){
     local old
@@ -834,7 +838,7 @@ function download() {
     for label in "$@"; do
         local url=$(trurl --replace-append v="$label" --url "$base_url")
         ( yt-dlp --no-mtime -f m4a    "$url" || \
-          yt-dlp --no-mtime -t mp4 -x "$url" ) &
+              yt-dlp --no-mtime -t mp4 -x "$url" ) &
     done
     wait
 }

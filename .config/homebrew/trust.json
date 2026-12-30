@@ -10,6 +10,9 @@
   ],
   "trustedformulae": [
     "camjn/fixed/fakeapxs",
+    "camjn/fixed/tiny_php",
+    "camjn/fixed/top-notch",
+    "darrylmorley/whatcable/whatcable-cli",
     "openai/tools/tart",
     "phusion/passenger-enterprise/passenger-enterprise"
   ]

@@ -37,6 +37,8 @@ passenger.*.pid.lock
 /.config/colima/_lima
 /.config/colima/_store
 /.config/colima/default/daemon
+/.config/gh/hosts.yml
+/.config/homebrew/trust.json.lock
 /.config/op
 /.config/swiftly
 /.docker/buildx
@@ -56,6 +58,7 @@ passenger.*.pid.lock
 /.emacs.d/elpa/*
 /.emacs.d/ido.last
 /.emacs.d/lsp-logs
+/.emacs.d/notes
 /.emacs.d/projects
 /.emacs.d/recentf
 /.emacs.d/tramp
@@ -72,9 +75,6 @@ passenger.*.pid.lock
 /usr/local/etc/dnsmasq.d/filtering.resolv
 /usr/local/etc/dnsmasq.d/resolv-dnsmasq.conf
 /usr/local/etc/dnsmasq.d/interfaces.conf
-
-/.emacs.d/notes
-/.config/homebrew/trust.json.lock
 *.elc
 *load*.el
 /setup.log*
